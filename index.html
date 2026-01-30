@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pico W Robot Remote</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: white; }
+        .grid { display: grid; grid-template-columns: 80px 80px 80px; gap: 10px; justify-content: center; margin-top: 50px; }
+        button { width: 80px; height: 80px; font-size: 20px; border-radius: 10px; border: none; background: #444; color: white; cursor: pointer; }
+        button:active { background: #00ff00; color: black; }
+        #connect { width: 260px; height: 50px; background: #2196F3; margin-bottom: 20px; }
+        .empty { visibility: hidden; }
+    </style>
+</head>
+<body>
+    <h1>Robot Controller</h1>
+    <button id="connect">Connect to Robot</button>
+    
+    <div class="grid">
+        <div class="empty"></div>
+        <button onmousedown="send('F')" onmouseup="send('S')" ontouchstart="send('F')" ontouchend="send('S')">▲</button>
+        <div class="empty"></div>
+        
+        <button onmousedown="send('L')" onmouseup="send('S')" ontouchstart="send('L')" ontouchend="send('S')">◀</button>
+        <button onclick="send('S')" style="background:red">STOP</button>
+        <button onmousedown="send('R')" onmouseup="send('S')" ontouchstart="send('R')" ontouchend="send('S')">▶</button>
+        
+        <div class="empty"></div>
+        <button onmousedown="send('B')" onmouseup="send('S')" ontouchstart="send('B')" ontouchend="send('S')">▼</button>
+        <div class="empty"></div>
+    </div>
+
+    <script>
+        const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+        const RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+        let rxChar;
+
+        document.getElementById('connect').onclick = async () => {
+            const device = await navigator.bluetooth.requestDevice({
+                filters: [{ name: 'PicoW_Robot' }],
+                optionalServices: [SERVICE_UUID]
+            });
+            const server = await device.gatt.connect();
+            const service = await server.getPrimaryService(SERVICE_UUID);
+            rxChar = await service.getCharacteristic(RX_UUID);
+            document.getElementById('connect').innerText = "CONNECTED";
+        };
+
+        async function send(cmd) {
+            if (rxChar) {
+                await rxChar.writeValue(new TextEncoder().encode(cmd));
+            }
+        }
+    </script>
+</body>
+</html>
